@@ -10,13 +10,16 @@
 
   <worldbody>
     <!-- Palm faces +Z (palm body is rotated 180 deg about X, surface near z ~ 0.135).
-         The start position below is the single source of truth: common.py reads it. -->
+         The start position below is the single source of truth: env.py reads it. -->
     <body name="cube" pos="-0.045 0.03 0.17">
       <freejoint name="cube_free"/>
-      <!-- solref/solimp: same stiff contact settings the hand XML sets as its geom default -->
-      <geom name="cube_geom" type="mesh" mesh="cube_mesh" material="cube_mat"
-            mass="0.085" friction="0.8 0.005 0.0001"
-            solimp="0.999 0.999 0.001 0.0001 1" solref="0.0001 1"/>
+      <!-- Collision: a plain 58 mm box with MuJoCo's default contact settings
+           (as in IbrahimXXs/Dexterous-In-Hand-Manipulation scene_right_mbzuai_cube.xml). -->
+      <geom name="cube_geom" type="box" size="0.029 0.029 0.029" rgba="0 0 0 0"
+            mass="0.085" friction="0.8 0.005 0.0001"/>
+      <!-- Visual only: textured mesh, no contacts and no mass. -->
+      <geom name="cube_visual" type="mesh" mesh="cube_mesh" material="cube_mat"
+            contype="0" conaffinity="0" density="0"/>
     </body>
   </worldbody>
 </mujoco>
