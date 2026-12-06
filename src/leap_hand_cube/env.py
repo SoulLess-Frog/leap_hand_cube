@@ -382,7 +382,7 @@ class Leap_cube:
     ):
         """randomize: observation noise/delays, and cube sizes over CUBE_SIZE_RANGE (needs
         num_envs >= CUBE_SIZE_N, otherwise every env uses the size in cube.xml).
-        cube_size: force one edge length (m) for all envs, e.g. for play / videos."""
+        cube_size: force one edge length (m) for all envs, e.g. for the demo / videos."""
         self.randomize = randomize
         self.num_envs = num_envs
         self.num_actions = 16

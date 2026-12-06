@@ -594,9 +594,9 @@ def main():
             model = Path(args.model)
         else:
             try:
-                from .play import pick_checkpoint
+                from .demo import pick_checkpoint
             except ImportError:
-                from play import pick_checkpoint
+                from demo import pick_checkpoint
             model = pick_checkpoint()
         if not args.shadow:
             passed = shadow_passed(model)

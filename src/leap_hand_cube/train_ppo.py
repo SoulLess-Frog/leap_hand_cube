@@ -34,10 +34,10 @@ import torch
 import torch.nn as nn
 
 try:
-    from .common import Monitor, PenaltyCurriculum, RunningNorm, SpawnCurriculum, VideoRecorder, adopt_slurm_log, mlp, save_config
+    from .common import Monitor, PenaltyCurriculum, RunningNorm, SpawnCurriculum, VideoRecorder, adopt_slurm_log, add_seed_args, init_genesis, mlp, save_config
     from .env import Leap_cube
 except ImportError:
-    from common import Monitor, PenaltyCurriculum, RunningNorm, SpawnCurriculum, VideoRecorder, adopt_slurm_log, mlp, save_config
+    from common import Monitor, PenaltyCurriculum, RunningNorm, SpawnCurriculum, VideoRecorder, adopt_slurm_log, add_seed_args, init_genesis, mlp, save_config
     from env import Leap_cube
 
 
@@ -123,7 +123,7 @@ class PPOMonitor(Monitor):
 # ---- training ----------------------------------------------------------------------
 def train(args):
     # logging_level="warning" hides Genesis' per-step "Running at N FPS" lines (they made the logs ~30 MB)
-    gs.init(backend=gs.cpu if args.cpu else gs.gpu, precision="32", performance_mode=True, logging_level="warning")
+    init_genesis(args.cpu, args.seed, args.deterministic, performance_mode=True, logging_level="warning")
     dev = gs.device
     env = Leap_cube(num_envs=args.num_envs)
     curriculum = SpawnCurriculum(env)
@@ -358,4 +358,5 @@ if __name__ == "__main__":
     p.add_argument("--iters", type=int, default=10000)
     p.add_argument("--no_video", action="store_true", help="do not record a video after each checkpoint")
     p.add_argument("--cpu", action="store_true", help="run on CPU (for quick local tests)")
+    add_seed_args(p)
     train(argparse.Namespace(**HP, **vars(p.parse_args())))

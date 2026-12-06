@@ -16,6 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import torch.nn as nn
+import genesis as gs
 
 try:
     from . import env as env_mod
@@ -23,6 +24,29 @@ try:
 except ImportError:
     import env as env_mod
     from env import CONFIG as ENV_CONFIG, MAX_STEPS, POLICY_HZ, Leap_cube
+
+
+# ---- reproducibility -----------------------------------------------------------------
+def init_genesis(cpu: bool = False, seed: int | None = None, deterministic: bool = False, **kw) -> None:
+    """gs.init with a seed and, optionally, deterministic algorithms.
+
+    seed: seeds python, numpy, torch (CPU + CUDA) and Genesis' own kernels (gs.init does all of it).
+    deterministic: Genesis sums contact forces etc. in a fixed order and torch uses deterministic
+    kernels, so a run with the same seed repeats bit for bit on the same machine / GPU / versions.
+    Slower; without it the same seed gives the same start but GPU runs drift apart over time."""
+    if deterministic:
+        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")  # needed by deterministic cuBLAS
+        torch.use_deterministic_algorithms(True, warn_only=True)
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
+    gs.init(backend=gs.cpu if cpu else gs.gpu, precision="32", seed=seed,
+            use_deterministic_algorithms=deterministic or None, **kw)
+
+
+def add_seed_args(p) -> None:
+    p.add_argument("--seed", type=int, default=42, help="random seed (saved in config.txt)")
+    p.add_argument("--deterministic", action="store_true",
+                   help="bit-for-bit repeatable runs with the same --seed (slower)")
 
 
 # ---- networks ----------------------------------------------------------------------

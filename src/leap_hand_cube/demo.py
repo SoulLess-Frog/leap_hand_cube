@@ -1,8 +1,9 @@
 """Load a trained checkpoint (PPO or SAC) and run it in the viewer.
 
-    python -m leap_hand_cube.play                                  # choose from a list
-    python -m leap_hand_cube.play --model runs/<run>/model_best.pt
-    python -m leap_hand_cube.play --cube_size 62 --episodes 5      # cube edge in mm
+    python -m leap_hand_cube.demo                                  # choose from a list
+    python -m leap_hand_cube.demo --model runs/<run>/model_best.pt
+    python -m leap_hand_cube.demo --cube_size 62 --episodes 5      # cube edge in mm
+    python -m leap_hand_cube.demo --seed 3                        # other start poses / noise
 """
 from __future__ import annotations
 
@@ -14,10 +15,12 @@ import numpy as np
 import torch
 
 try:
+    from .common import add_seed_args, init_genesis
     from .env import MAX_STEPS, Leap_cube
     from .train_ppo import ActorCritic
     from .train_sac import SACAgent
 except ImportError:
+    from common import add_seed_args, init_genesis
     from env import MAX_STEPS, Leap_cube
     from train_ppo import ActorCritic
     from train_sac import SACAgent
@@ -46,10 +49,11 @@ def main():
     p.add_argument("--model", help="checkpoint (.pt); omit to choose from a list")
     p.add_argument("--cube_size", type=float, help="cube edge in mm (default: cube.xml)")
     p.add_argument("--episodes", type=int, default=0, help="stop after N episodes (0 = until closed)")
+    add_seed_args(p)
     args = p.parse_args()
 
     model = Path(args.model) if args.model else pick_checkpoint()
-    gs.init(backend=gs.gpu if torch.cuda.is_available() else gs.cpu, precision="32")
+    init_genesis(not torch.cuda.is_available(), args.seed, args.deterministic)
     ck = torch.load(model, map_location=gs.device)
 
     cube_size = args.cube_size / 1000 if args.cube_size else None

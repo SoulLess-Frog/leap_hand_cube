@@ -14,7 +14,7 @@ How it works with thousands of envs:
   - twin Q critics with LayerNorm, polyak-averaged targets, tanh-squashed Gaussian actor,
     entropy temperature alpha tuned automatically towards HP['target_entropy']
   - one "iteration" = HP['steps_per_iter'] env steps; logging/checkpoints count iterations like PPO
-Checkpoints hold {"algo": "sac", "net": ..., "iter": ...}; play.py loads them.
+Checkpoints hold {"algo": "sac", "net": ..., "iter": ...}; demo.py loads them.
 """
 from __future__ import annotations
 
@@ -31,10 +31,10 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 try:
-    from .common import Monitor, RunningNorm, SpawnCurriculum, VideoRecorder, adopt_slurm_log, mlp, save_config
+    from .common import Monitor, RunningNorm, SpawnCurriculum, VideoRecorder, adopt_slurm_log, add_seed_args, init_genesis, mlp, save_config
     from .env import Leap_cube
 except ImportError:
-    from common import Monitor, RunningNorm, SpawnCurriculum, VideoRecorder, adopt_slurm_log, mlp, save_config
+    from common import Monitor, RunningNorm, SpawnCurriculum, VideoRecorder, adopt_slurm_log, add_seed_args, init_genesis, mlp, save_config
     from env import Leap_cube
 
 # ---- hyperparameters: edit here (saved in each run's config.txt; changes.txt shows the diff) ----
@@ -101,7 +101,7 @@ class SACAgent(nn.Module):
         return a, logp, std
 
     def act(self, obs_raw, deterministic=True):
-        """raw obs -> action; what play.py and the videos use."""
+        """raw obs -> action; what demo.py and the videos use."""
         o = self.norm(obs_raw)
         if deterministic:
             return torch.tanh(self._mean_logstd(o)[0])
@@ -180,7 +180,7 @@ class SACMonitor(Monitor):
 
 # ---- training ----------------------------------------------------------------------
 def train(args):
-    gs.init(backend=gs.cpu if args.cpu else gs.gpu, precision="32", performance_mode=True, logging_level="warning")
+    init_genesis(args.cpu, args.seed, args.deterministic, performance_mode=True, logging_level="warning")
     dev = gs.device
     env = Leap_cube(num_envs=args.num_envs)
     curriculum = SpawnCurriculum(env)
@@ -386,4 +386,5 @@ if __name__ == "__main__":
     p.add_argument("--iters", type=int, default=5000, help="iterations of HP['steps_per_iter'] env steps")
     p.add_argument("--no_video", action="store_true", help="do not record a video after each checkpoint")
     p.add_argument("--cpu", action="store_true", help="run on CPU (for quick local tests)")
+    add_seed_args(p)
     train(argparse.Namespace(**HP, **vars(p.parse_args())))

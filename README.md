@@ -17,7 +17,7 @@ uv sync
 - `src/leap_hand_cube/common.py` — shared by both trainers: run config, video recorder, reports/plots, network helpers
 - `src/leap_hand_cube/train_ppo.py` — PPO training script
 - `src/leap_hand_cube/train_sac.py` — SAC training script (GPU replay buffer, same run folder / reports / videos as PPO)
-- `src/leap_hand_cube/play.py` — interactive play / evaluation
+- `src/leap_hand_cube/demo.py` — run a trained policy in the viewer / evaluation
 - `run_ppo.sh` — Slurm launcher: `./run_ppo.sh --note "..."` picks the node with the most free GPUs and resubmits elsewhere if its GPU turns out to be busy
 
 ## Train
@@ -40,10 +40,21 @@ SAC: `uv run python src/leap_hand_cube/train_sac.py --note "..."` (writes `runs/
 
 Cube size is randomized: the envs are split into 5 blocks with edges 58–62 mm (`CUBE_SIZE_RANGE` / `CUBE_SIZE_N` in `env.py`; the per-size XMLs are generated into `assets/cube_sizes/`).
 
-Options: `--note`, `--name` (run-folder label), `--init` (fine-tune from a checkpoint), `--iters`, `--no_video`, `--cpu` (SAC: `--note`, `--iters`, `--no_video`, `--cpu`). Hyperparameters are in the `HP` dict at the top of `train_ppo.py` / `train_sac.py`, reward weights and physics at the top of `src/leap_hand_cube/env.py`; edit them there (each run saves them, and `changes.txt` shows the diff).
+Options: `--note`, `--name` (run-folder label), `--init` (fine-tune from a checkpoint), `--iters`, `--no_video`, `--cpu`, `--seed`, `--deterministic` (SAC: `--note`, `--iters`, `--no_video`, `--cpu`, `--seed`, `--deterministic`). Hyperparameters are in the `HP` dict at the top of `train_ppo.py` / `train_sac.py`, reward weights and physics at the top of `src/leap_hand_cube/env.py`; edit them there (each run saves them, and `changes.txt` shows the diff).
 
-## Play
+## Reproducibility
+
+Every script takes `--seed N` (default 42). It seeds Python, NumPy, PyTorch (CPU and CUDA) and Genesis, and is saved in the run's `config.txt` / `config.json`, so `changes.txt` shows when two runs used different seeds. Each run also keeps copies of the code and asset XMLs in `code/`.
+
+With only the seed, a run starts the same way but GPU runs slowly drift apart, because the GPU adds up contact forces in whatever order its threads finish. Add `--deterministic` to make a run repeat exactly (same seed, machine, GPU and package versions from `uv.lock`). This is slower.
 
 ```bash
-uv run python src/leap_hand_cube/play.py
+uv run python src/leap_hand_cube/train_ppo.py --seed 1 --deterministic --note "repro check"
+```
+
+## Demo
+
+```bash
+uv run python src/leap_hand_cube/demo.py                # choose a checkpoint from a list
+uv run python src/leap_hand_cube/demo.py --model runs/<run>/model_best.pt --seed 3 --episodes 5
 ```
