@@ -36,14 +36,15 @@ HIST = max(CAM_DELAY[1], JOINT_DELAY[1]) + 1  # past measurements kept, enough f
 # friction 0.6-1.4, cube mass x0.7-1.4, COM 2 mm, link mass x0.8-1.2, joint friction x0.5-1.8,
 # damping x0.6-1.6, effort 0.26235-0.32065 Nm, armature 0.000989-0.001838, PD x0.9-1.1, delay 25-75 ms.
 # Only with randomize=True. "reset": new values every episode, "startup": once per env.
-DR_FRICTION = (0.8, 1.2)  # contact friction (absolute; set through the cube, see _randomize_reset)
-# Fingertip geoms' friction; None keeps right_hand.xml's 0.5. A contact uses the LARGER friction of
-# its two geoms, so this is the floor of the cube-fingertip friction (other hand links are 0.2).
-TIP_FRICTION = None
-# Friction of EVERY hand geom (tips included); None keeps right_hand.xml (tips 0.5, rest 0.2). Since
-# a contact uses the larger of its two frictions, a DR_FRICTION range below 0.5 only takes effect
-# on the fingertips if this is at or below the range's low end (e.g. 0.1 for DR_FRICTION 0.1-0.3).
-HAND_FRICTION = None
+# Contact friction. Genesis gives a contact the LARGER friction of its two geoms, so the cube is set
+# to CUBE_FRICTION, below every hand value: the hand side alone decides each cube contact.
+# HAND_FRICTION: the palm and every finger link except the fingertips, one value per env.
+# TIP_FRICTION: every geom of the 4 distal links (fingertip pad and distal boxes), drawn separately
+# for each fingertip. Together they replace all friction values of right_hand.xml.
+# randomize=True: new values every episode (reset); randomize=False: the middle of each range.
+CUBE_FRICTION = 0.01  # Genesis' own lower bound for a contact
+HAND_FRICTION = (0.1, 0.3)
+TIP_FRICTION = (0.2, 0.4)
 DR_CUBE_MASS = (0.875, 1.225)  # x nominal (85 g -> 74-104 g)
 DR_CUBE_COM = 0.001  # m, +- on each axis
 DR_LINK_MASS = (0.9, 1.1)  # x nominal, each hand link
@@ -429,15 +430,19 @@ class Leap_cube:
 
         assert self.hand.n_dofs == 16, "palm must be fixed: expected 16 hand dofs"
         assert self.cube.n_dofs == 6, "cube must be a free body: expected 6 dofs"
-        if TIP_FRICTION is not None:
-            # the tip geoms are the only hand geoms above the 0.2 default (class tip / thumb_tip)
-            tips = [g for g in self.hand.geoms if g.link.name in TIP_LINKS and float(g.get_friction()) > 0.21]
-            assert len(tips) == len(TIP_LINKS), f"expected {len(TIP_LINKS)} fingertip geoms, found {len(tips)}"
-            for g in tips:
-                g.set_friction(TIP_FRICTION)
-        if HAND_FRICTION is not None:
-            for g in self.hand.geoms:
-                g.set_friction(HAND_FRICTION)
+        # Contact friction (see CUBE_FRICTION): every hand geom gets base friction 1, so the per-env
+        # friction ratio set in _set_contact_friction is its friction.
+        for g in self.hand.geoms:
+            g.set_friction(1.0)
+        other = [l.name for l in self.hand.links if l.name not in TIP_LINKS]
+        self.friction_links_idx = [self.hand.get_link(n).idx_local for n in [*other, *TIP_LINKS]]
+        self.n_other_links = len(other)
+        cube_xml_friction = float(_cube_body.find("geom[@name='cube_geom']").get("friction").split()[0])
+        self.cube.set_friction_ratio(
+            torch.full((num_envs, 1), CUBE_FRICTION / cube_xml_friction, device=gs.device),
+            [self.cube.get_link("cube").idx_local],
+        )
+        self._set_contact_friction(torch.arange(num_envs, device=gs.device), random=False)
 
         self.dofs = [self.hand.get_joint(n).dofs_idx_local[0] for n in JOINT_NAMES]
         self.palm = self.hand.get_link("palm")
@@ -533,7 +538,6 @@ class Leap_cube:
         self.nom_link_mass = first(h.get_links_mass())
         self.cube_link = [c.get_link("cube").idx_local]
         self.nom_cube_mass = c.get_links_mass(self.cube_link).reshape(self.num_envs, 1).clone()
-        self.cube_friction = float(_cube_body.find("geom[@name='cube_geom']").get("friction").split()[0])
 
     def _uniform(self, rng, shape):
         lo, hi = rng
@@ -559,10 +563,16 @@ class Leap_cube:
         c.set_links_mass(mass, self.cube_link, envs_idx=envs_idx)
         com = (torch.rand(n, 1, 3, device=self.device) * 2 - 1) * DR_CUBE_COM
         c.set_links_COM(com, self.cube_link, envs_idx=envs_idx)
-        # Genesis uses the larger friction of the two touching geoms, and the cube's (0.8) is
-        # above every hand geom's (<= 0.5), so scaling the cube sets the contact friction.
-        ratio = self._uniform(DR_FRICTION, (n, 1)) / self.cube_friction
-        c.set_friction_ratio(ratio, self.cube_link, envs_idx=envs_idx)
+        self._set_contact_friction(envs_idx, random=True)
+
+    def _set_contact_friction(self, envs_idx, random: bool):
+        """Hand and fingertip friction (see CUBE_FRICTION): random, or the middle of each range."""
+        n = len(envs_idx)
+        draw = (lambda r, k: self._uniform(r, (n, k))) if random else (
+            lambda r, k: torch.full((n, k), sum(r) / 2, device=self.device))
+        hand = draw(HAND_FRICTION, 1).expand(n, self.n_other_links)  # palm + other finger links share one value
+        ratio = torch.cat([hand, draw(TIP_FRICTION, len(TIP_LINKS))], dim=1)
+        self.hand.set_friction_ratio(ratio, self.friction_links_idx, envs_idx=envs_idx)
 
     # ---- observation ------------------------------------------------------------
     def _measure(self):
