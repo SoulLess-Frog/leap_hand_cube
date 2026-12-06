@@ -23,3 +23,7 @@ assets/cube_sizes/
 # Real-robot runs: keep the folder, ignore its contents
 runs_real/*
 !runs_real/.gitkeep
+
+# Report and presentation (kept locally, not in the repo)
+*.pptx
+*.pdf

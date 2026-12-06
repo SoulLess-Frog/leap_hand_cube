@@ -122,7 +122,8 @@ TILT_END = float(np.deg2rad(45.0))
 TILT_END_PENALTY = 100.0
 # Penalty curriculum: the shaping penalties (axis, limit, jerk, track) are multiplied by
 # a scale rising from PEN_SCALE_START to 1 as the mean net spin (EMA over iterations) goes from
-# PEN_CURRICULUM_SPIN[0] to [1]. End penalties are not scaled. Set by the trainer (common.PenaltyCurriculum).
+# PEN_CURRICULUM_SPIN[0] to [1]. End penalties are not scaled. Set by the trainer (common.PenaltyCurriculum);
+# off by default (HP['pen_curriculum'] in train_ppo.py), then the scale stays 1.
 PEN_SCALE_START = 0.1
 PEN_CURRICULUM_SPIN = (0.05, 0.4)  # rad/s
 PEN_CURRICULUM_EMA = 0.05

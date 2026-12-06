@@ -38,7 +38,7 @@ Each run writes to `runs/ppo_<time>/`:
 
 SAC: `uv run python src/leap_hand_cube/train_sac.py --note "..."` (writes `runs/sac_<time>/`; on the cluster `./run_sac.sh --note "..."`; Slurm jobs are named `leap_ppo` / `leap_sac` with logs `ppo_<job>.log` / `sac_<job>.log`).
 
-Cube size is randomized: the envs are split into 5 blocks with edges 58–62 mm (`CUBE_SIZE_RANGE` / `CUBE_SIZE_N` in `env.py`; the per-size XMLs are generated into `assets/cube_sizes/`).
+Cube size is randomized: the envs are split into 3 blocks with edges 59, 60 and 61 mm (`CUBE_SIZE_RANGE` / `CUBE_SIZE_N` in `env.py`; the per-size XMLs are generated into `assets/cube_sizes/`).
 
 Options: `--note`, `--name` (run-folder label), `--init` (fine-tune from a checkpoint), `--iters`, `--no_video`, `--cpu`, `--seed`, `--deterministic` (SAC: `--note`, `--iters`, `--no_video`, `--cpu`, `--seed`, `--deterministic`). Hyperparameters are in the `HP` dict at the top of `train_ppo.py` / `train_sac.py`, reward weights and physics at the top of `src/leap_hand_cube/env.py`; edit them there (each run saves them, and `changes.txt` shows the diff).
 

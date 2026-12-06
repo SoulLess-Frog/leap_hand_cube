@@ -53,6 +53,7 @@ HP = dict(
     clip=0.2,
     ent=0.003,
     kl=0.01,
+    pen_curriculum=False,  # True: shaping penalties start at 0.1x and grow with the spin (PenaltyCurriculum)
     report_episodes=4096,  # report + plots every N finished episodes
     save_every=250,  # checkpoint + video every N iterations
     best_min_episodes=200,  # finished episodes needed before a best model is tracked
@@ -127,7 +128,7 @@ def train(args):
     dev = gs.device
     env = Leap_cube(num_envs=args.num_envs)
     curriculum = SpawnCurriculum(env)
-    pen_curriculum = PenaltyCurriculum(env)
+    pen_curriculum = PenaltyCurriculum(env, enabled=args.pen_curriculum)
     B, T = env.num_envs, args.horizon
     net = ActorCritic(env.num_obs, env.num_actions).to(dev)
     if args.init:
