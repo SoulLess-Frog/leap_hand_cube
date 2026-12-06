@@ -5,7 +5,7 @@
   <asset>
     <texture type="2d" name="cube_tex" file="cube_stuff/mbzuai_cube.png"/>
     <material name="cube_mat" texture="cube_tex"/>
-    <mesh name="cube_mesh" file="cube_stuff/dex_cube.obj" scale="0.029 0.029 0.029"/>
+    <mesh name="cube_mesh" file="cube_stuff/dex_cube.obj" scale="0.03 0.03 0.03"/>
   </asset>
 
   <worldbody>
@@ -13,10 +13,10 @@
          The start position below is the single source of truth: env.py reads it. -->
     <body name="cube" pos="-0.045 0.03 0.17">
       <freejoint name="cube_free"/>
-      <!-- Collision: a plain 58 mm box with MuJoCo's default contact settings
+      <!-- Collision: a plain 60 mm, 30 g box (was 58 mm, 85 g) with MuJoCo's default contact settings
            (as in IbrahimXXs/Dexterous-In-Hand-Manipulation scene_right_mbzuai_cube.xml). -->
-      <geom name="cube_geom" type="box" size="0.029 0.029 0.029" rgba="0 0 0 0"
-            mass="0.085" friction="0.8 0.005 0.0001"/>
+      <geom name="cube_geom" type="box" size="0.03 0.03 0.03" rgba="0 0 0 0"
+            mass="0.030" friction="0.8 0.005 0.0001"/>
       <!-- Visual only: textured mesh, no contacts and no mass. -->
       <geom name="cube_visual" type="mesh" mesh="cube_mesh" material="cube_mat"
             contype="0" conaffinity="0" density="0"/>

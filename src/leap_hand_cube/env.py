@@ -45,7 +45,7 @@ HIST = max(CAM_DELAY[1], JOINT_DELAY[1]) + 1  # past measurements kept, enough f
 CUBE_FRICTION = 0.01  # Genesis' own lower bound for a contact
 HAND_FRICTION = (0.1, 0.3)
 TIP_FRICTION = (0.2, 0.4)
-DR_CUBE_MASS = (0.875, 1.225)  # x nominal (85 g -> 74-104 g)
+DR_CUBE_MASS = (0.020, 0.040)  # kg, absolute (cube.xml: 30 g); the same for every cube size
 DR_CUBE_COM = 0.001  # m, +- on each axis
 DR_LINK_MASS = (0.9, 1.1)  # x nominal, each hand link
 DR_JOINT_FRICTION = (0.825, 1.475)  # x nominal frictionloss, each joint
@@ -537,7 +537,6 @@ class Leap_cube:
         self.nom_frictionloss = first(h.get_dofs_frictionloss(self.dofs))
         self.nom_link_mass = first(h.get_links_mass())
         self.cube_link = [c.get_link("cube").idx_local]
-        self.nom_cube_mass = c.get_links_mass(self.cube_link).reshape(self.num_envs, 1).clone()
 
     def _uniform(self, rng, shape):
         lo, hi = rng
@@ -559,7 +558,7 @@ class Leap_cube:
         h.set_dofs_force_range(-effort, effort, self.dofs, envs_idx=envs_idx)
         n_links = self.nom_link_mass.shape[0]
         h.set_links_mass(self.nom_link_mass * self._uniform(DR_LINK_MASS, (n, n_links)), envs_idx=envs_idx)
-        mass = self.nom_cube_mass[envs_idx] * self._uniform(DR_CUBE_MASS, (n, 1))
+        mass = self._uniform(DR_CUBE_MASS, (n, 1))
         c.set_links_mass(mass, self.cube_link, envs_idx=envs_idx)
         com = (torch.rand(n, 1, 3, device=self.device) * 2 - 1) * DR_CUBE_COM
         c.set_links_COM(com, self.cube_link, envs_idx=envs_idx)
